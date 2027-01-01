@@ -1,14 +1,19 @@
 # Scoop (un)installer
 
+[![ci-badge](https://github.com/ScoopInstaller/Install/actions/workflows/ci.yml/badge.svg)](https://github.com/ScoopInstaller/Install/actions/workflows/ci.yml)
+
 ## Installation
 
 ### Prerequisites
 
-- Windows 7 SP1+ / Windows Server 2008+, Windows 10 recommended
-- [PowerShell 5](https://aka.ms/wmf5download) or later, [PowerShell Core](https://github.com/PowerShell/PowerShell) included
-- [.NET Framework 4.5](https://microsoft.com/net/download) or later
-- PowerShell execution policy in `Unrestricted`/`RemoteSigned`/`ByPass`, for example:
-  - `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`
+[PowerShell](https://aka.ms/powershell) latest version or [Windows PowerShell 5.1]
+
+- The PowerShell [Language Mode] is required to be `FullLanguage` to run the installer and Scoop.
+- The PowerShell [Execution Policy] is required to be one of `RemoteSigned`, `Unrestricted` or `ByPass` to run the installer. For example, it can be set to `RemoteSigned` via:
+
+  ```powershell
+  Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+  ```
 
 ### Typical Installation
 
@@ -16,15 +21,26 @@ Run this command from a **non-admin** PowerShell to install scoop with default c
 scoop will be install to `C:\Users\<YOUR USERNAME>\scoop`.
 
 ```powershell
-iwr -useb 'https://raw.githubusercontent.com/scoopinstaller/install/master/install.ps1' | iex
+irm get.scoop.sh | iex
+```
+
+You can use proxies if you have network trouble in accessing GitHub.
+
+```powershell
+iex "& {$(irm get.scoop.sh -Proxy 'http://<ip:port>')} -Proxy 'http://<ip:port>'"
+
+# or
+$env:HTTP_PROXY='http://<ip:port>'
+$env:HTTPS_PROXY='http://<ip:port>'
+irm get.scoop.sh | iex
 ```
 
 ### Advanced Installation
 
-If you want to have an advanced installation. You can download the installer and manually execute it with parameters.
+If you want to have an advanced installation, you can download the installer and manually execute it with parameters.
 
 ```powershell
-iwr -useb 'https://raw.githubusercontent.com/scoopinstaller/install/master/install.ps1' -outfile 'install.ps1'
+irm get.scoop.sh -outfile 'install.ps1'
 ```
 
 To see all configurable parameters of the installer.
@@ -33,32 +49,69 @@ To see all configurable parameters of the installer.
 .\install.ps1 -?
 ```
 
-For example, install scoop to a custom directory, configure scoop to install
-global programs to a custom directory, and bypass system proxy while installation.
+For example, you could install scoop to a custom directory, configure scoop to install
+global programs to a custom directory, and bypass system proxy during installation.
+The custom directories should be absolute paths.
 
 ```powershell
 .\install.ps1 -ScoopDir 'D:\Applications\Scoop' -ScoopGlobalDir 'F:\GlobalScoopApps' -NoProxy
 ```
 
-Or you can use the legacy method to configure custom directory by setting Environment Variables. (**Not Recommended**)
+Or you can use the legacy method to configure custom directory by setting Environment Variables.
 
 ```powershell
 $env:SCOOP='D:\Applications\Scoop'
 $env:SCOOP_GLOBAL='F:\GlobalScoopApps'
 [Environment]::SetEnvironmentVariable('SCOOP_GLOBAL', $env:SCOOP_GLOBAL, 'Machine')
-iwr -useb 'https://raw.githubusercontent.com/scoopinstaller/install/master/install.ps1' | iex
+irm get.scoop.sh | iex
 ```
 
-**For Admin:** Installation under the administrator console has been disabled by default for security reason. If you know what you are doing and want to install Scoop as administrator. Please download the installer and manually execute it with the `-RunAsAdmin` parameter in an elevated console. Here is the example:
+#### For Admin
+
+Installation under the administrator console has been disabled by default for
+security considerations. If you know what you are doing and want to install
+Scoop as administrator. Please download the installer and manually execute it
+with the `-RunAsAdmin` parameter in an elevated console. Here is the example:
 
 ```powershell
-iwr -useb 'https://raw.githubusercontent.com/scoopinstaller/install/master/install.ps1' -outfile 'install.ps1'
+irm get.scoop.sh -outfile 'install.ps1'
 .\install.ps1 -RunAsAdmin [-OtherParameters ...]
+```
+
+What if I don't care and just want a one-line command:
+
+```powershell
+iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+```
+
+#### CI Pipeline
+
+It's common to use Scoop in CI pipelines to install tools. Here is an example
+for GitHub Actions:
+
+```yaml
+- name: Install Scoop
+  shell: pwsh
+  run: irm get.scoop.sh | iex
+```
+
+If the CI environment does not have the `$env:CI` variable set, you might need
+to explicitly `exit $LASTEXITCODE` to propagate the installation result to the
+pipeline, or set `$env:CI` before the installation command.
+
+```yaml
+- name: Install Scoop
+  shell: pwsh
+  run: |
+    irm get.scoop.sh | iex
+    exit $LASTEXITCODE
 ```
 
 ### Silent Installation
 
-You can redirect all outputs to Out-Null or a log file to silence the installer. And you can use `$LASTEXITCODE` to check the installation result, it will be `0` when the installation success.
+You can redirect all outputs to Out-Null or a log file to silence the installer.
+And you can use `$LASTEXITCODE` to check the installation result, it will be `0`
+when the installation success.
 
 ```powershell
 # Omit outputs
@@ -68,3 +121,11 @@ You can redirect all outputs to Out-Null or a log file to silence the installer.
 # Get result
 $LASTEXITCODE
 ```
+
+## License
+
+The project is released under the [Unlicense License](LICENSE) and into the public domain.
+
+[Windows PowerShell 5.1]: https://www.microsoft.com/en-us/download/details.aspx?id=54616
+[Language Mode]: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_language_modes
+[Execution Policy]: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies
